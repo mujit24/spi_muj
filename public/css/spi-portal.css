@@ -1,0 +1,42 @@
+html,body{margin:0}
+body{overscroll-behavior:none}
+.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;vertical-align:middle;line-height:1}
+.fld{width:100%;background:#f8f3e6;border-radius:1rem;padding:.6rem 1rem;font-size:14px;color:#1d1c14;outline:none;border:1px solid transparent}
+.fld:focus{background:#fff;border-color:#d1c5ae}
+textarea.fld{min-height:84px;resize:vertical}
+.lbl{display:block;font-size:11px;letter-spacing:.04em;font-weight:700;text-transform:uppercase;color:#1d1c14;margin-bottom:4px}
+.navlink{display:flex;align-items:center;gap:.5rem;padding:.55rem 1rem;border-radius:9999px;font-size:14px;font-weight:600;color:#4e4635}
+.navlink:hover{background:#ede8db;color:#1d1c14}
+.navlink.on{background:#323128;color:#f5f0e3}
+.tip{position:fixed;pointer-events:none;background:#323128;color:#f5f0e3;font-size:12px;padding:6px 9px;border-radius:8px;z-index:80;display:none;max-width:260px}
+.scroll-x::-webkit-scrollbar{display:none}
+.fld.is-invalid{border-color:#ba1a1a;background:#fff}
+.err{color:#ba1a1a;font-size:12px;font-weight:600;margin-top:4px}
+
+/* ---------- Sidebar: bisa diciutkan (desktop) / laci geser (layar kecil) ---------- */
+#sidebar{width:18rem;transition:width .2s ease,transform .2s ease}
+.main-wrap{transition:padding-left .2s ease}
+@media (min-width:1024px){
+  .main-wrap{padding-left:18rem}
+  html.sb-mini #sidebar{width:5rem}
+  html.sb-mini .main-wrap{padding-left:5rem}
+  html.sb-mini #sidebar .sb-hide{display:none}
+  html.sb-mini #sidebar .navlink{justify-content:center;padding:.6rem}
+  html.sb-mini #sidebar .sb-head{justify-content:center;padding-left:0;padding-right:0}
+}
+@media (max-width:1023px){
+  #sidebar{transform:translateX(-100%);box-shadow:0 8px 32px rgba(40,36,25,.18)}
+  html.sb-open #sidebar{transform:none}
+  html.sb-open #sb-overlay{display:block}
+}
+#sb-overlay{display:none}
+
+/* ---------- Tabel: lebar kolom bisa ditarik ---------- */
+table[data-resizable] th{position:relative}
+table[data-resizable].col-fixed{table-layout:fixed}
+table[data-resizable].col-fixed td{overflow-wrap:anywhere}
+.col-resizer{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:2;border-radius:4px}
+.col-resizer::after{content:"";position:absolute;left:3px;top:25%;height:50%;width:2px;border-radius:2px;background:#d1c5ae;opacity:.0;transition:opacity .15s}
+th:hover .col-resizer::after{opacity:1}
+.col-resizer:hover::after,.col-resizer.aktif::after{opacity:1;background:#765b00}
+body.col-resizing{cursor:col-resize!important;user-select:none}

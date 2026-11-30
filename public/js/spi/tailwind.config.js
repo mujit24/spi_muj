@@ -1,0 +1,7 @@
+tailwind.config = { theme: { extend: {
+  colors: { "tertiary-container":"#58e7ab","surface-container-highest":"#e7e2d5","on-surface-variant":"#4e4635","tertiary":"#006c49","inverse-on-surface":"#f5f0e3","inverse-surface":"#323128","error":"#ba1a1a","error-container":"#ffdad6","surface-container-low":"#f8f3e6","outline":"#807662","primary-container":"#f7c948","background":"#fef9ec","primary-fixed":"#ffdf92","on-background":"#1d1c14","on-surface":"#1d1c14","primary":"#765b00","on-primary":"#ffffff","on-primary-fixed":"#241a00","on-primary-fixed-variant":"#594400","outline-variant":"#d1c5ae","surface-container-high":"#ede8db","surface-container-lowest":"#ffffff","surface":"#fef9ec","surface-container":"#f2eee1","secondary-container":"#e2e2e5" },
+  borderRadius: { DEFAULT:"0.25rem", lg:"0.5rem", xl:"0.75rem", full:"9999px" },
+  spacing: { "space-xs":"0.25rem","space-sm":"0.5rem","space-md":"1rem","space-lg":"1.5rem","space-xl":"2.25rem" },
+  fontFamily: { sans:["Plus Jakarta Sans","system-ui","sans-serif"] },
+  fontSize: { "label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.04em",fontWeight:"600"}], "body-sm":["12px",{lineHeight:"18px"}], "body-md":["14px",{lineHeight:"20px"}], "title-sm":["14px",{lineHeight:"20px",fontWeight:"600"}], "headline-sm":["20px",{lineHeight:"28px",fontWeight:"600"}], "headline-md":["24px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"600"}], "display-lg":["40px",{lineHeight:"48px",letterSpacing:"-0.02em",fontWeight:"700"}] }
+}}};
