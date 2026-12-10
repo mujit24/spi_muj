@@ -3,6 +3,7 @@
 namespace App\View\Composers;
 
 use App\Models\Spi\Rekomendasi;
+use App\Models\Spi\Tugas;
 use Illuminate\View\View;
 
 /**
@@ -21,14 +22,19 @@ class SidebarComposer
         // dihitung sekali per request (sidebar & header memakai data yang sama)
         $attr = request()->attributes;
         if (! $attr->has('spi.nav')) {
-            $attr->set('spi.nav', ['menu' => $this->menu($user->role), 'gauge' => $this->gauge($user)]);
+            $pengingat = $user->role === 'AUDITEE' ? collect() : Tugas::pengingat();
+            $attr->set('spi.nav', [
+                'menu' => $this->menu($user->role, $pengingat->count()),
+                'gauge' => $this->gauge($user),
+                'pengingatTugas' => $pengingat,
+            ]);
         }
 
         $view->with($attr->get('spi.nav'));
     }
 
-    /** [route, label, icon, pola route aktif] */
-    private function menu(string $role): array
+    /** [route, label, icon, pola route aktif, angka badge] */
+    private function menu(string $role, int $pengingat = 0): array
     {
         if ($role === 'AUDITEE') {
             return [
@@ -39,6 +45,7 @@ class SidebarComposer
 
         $m = [
             ['dashboard', 'Dashboard Overview', 'grid_view', 'dashboard'],
+            ['tugas.index', 'Agenda Kerja', 'checklist', 'tugas.*', $pengingat],
             ['penugasan.index', 'PKAT '.config('spi.tahun'), 'event_note', 'penugasan.index|penugasan.show'],
             ['laporan.index', 'Laporan', 'description', 'laporan.*'],
             ['tindak-lanjut.index', 'Monitoring TL', 'fact_check', 'tindak-lanjut.*'],
@@ -46,7 +53,7 @@ class SidebarComposer
             ['nomor.index', 'Register Nomor', 'tag', 'nomor.*'],
         ];
         if ($role === 'SPI') {
-            array_splice($m, 2, 0, [['penugasan.create', 'Input Penugasan', 'add_task', 'penugasan.create|penugasan.edit']]);
+            array_splice($m, 3, 0, [['penugasan.create', 'Input Penugasan', 'add_task', 'penugasan.create|penugasan.edit']]);
             $m[] = ['pengaturan.index', 'Pengaturan & Tim', 'admin_panel_settings', 'pengaturan.*'];
             $m[] = ['pengguna.index', 'Pengguna', 'group', 'pengguna.*'];
         }

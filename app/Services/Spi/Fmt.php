@@ -84,4 +84,23 @@ class Fmt
 
         return mb_substr(trim(preg_replace('/\s+/', ' ', $s)), 0, 150);
     }
+
+    /**
+     * Rapikan link Google Drive yang ditempel pengguna menjadi link tampilan berkas.
+     *   https://drive.google.com/open?id=ID&usp=drive_fs     → https://drive.google.com/file/d/ID/view
+     *   https://drive.google.com/file/d/ID/edit?usp=sharing  → https://drive.google.com/file/d/ID/view
+     * Link Google Docs/Sheets, folder, dan link lain dibiarkan apa adanya.
+     */
+    public static function rapikanLink(?string $link): ?string
+    {
+        $link = trim((string) $link);
+        if ($link === '') {
+            return null;
+        }
+        if (preg_match('#^https?://drive\.google\.com/(?:file/d/([\w-]{10,})|(?:open|uc)\?(?:.*&)?id=([\w-]{10,}))#i', $link, $m)) {
+            return 'https://drive.google.com/file/d/'.($m[1] ?: $m[2]).'/view';
+        }
+
+        return $link;
+    }
 }

@@ -44,7 +44,8 @@
 
     // baris tabel yang bisa diklik (abaikan klik pada link/tombol di dalamnya)
     const row = e.target.closest('[data-href]');
-    if (row && !e.target.closest('a,button,input,select,textarea,label')) { window.location = row.dataset.href; }
+    // (kartu papan yang baru selesai digeser tidak ikut membuka detail)
+    if (row && !document.body.dataset.geser && !e.target.closest('a,button,input,select,textarea,label')) { window.location = row.dataset.href; }
   });
 
   document.addEventListener('keydown', function (e) {
@@ -181,6 +182,74 @@
     };
     if (kat) kat.addEventListener('change', susun);
     if (tgl) { tgl.addEventListener('change', susun); tgl.addEventListener('input', susun); }
+  });
+
+  // ---------- agenda kerja: jendela "Update progres" ----------
+  // slider persentase: <input type="range" data-out="#id"> · tombol cepat: data-set-range="#id" data-nilai="50"
+  // centang sub-tugas: data-hitung-progres="tugasId" → angka di [data-progres-baru="tugasId"]
+  document.addEventListener('input', function (e) {
+    if (e.target.matches('input[type=range][data-out]')) {
+      const o = document.querySelector(e.target.dataset.out);
+      if (o) o.textContent = e.target.value + '%';
+    }
+  });
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-set-range]');
+    if (!b) return;
+    const r = document.querySelector(b.dataset.setRange);
+    if (r) { r.value = b.dataset.nilai; r.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches('[data-hitung-progres]')) return;
+    const id = e.target.dataset.hitungProgres;
+    const semua = $$('[data-hitung-progres="' + id + '"]');
+    const pct = semua.length ? Math.round(semua.filter(c => c.checked).length / semua.length * 100) : 0;
+    $$('[data-progres-baru="' + id + '"]').forEach(o => (o.textContent = pct + '%' + (pct === 100 ? ' · selesai' : '')));
+  });
+
+  // ---------- agenda kerja: Gantt mulai dari sekitar hari ini ----------
+  // Hari ini diletakkan +-1/4 lebar area tanggal dari kiri; bila tugas paling awal masih muat, mulai dari awal.
+  const ganttKeHariIni = function (g, halus) {
+    const area = g.clientWidth - (+g.dataset.ganttKiri || 0);
+    const hariIni = +g.dataset.ganttHariIni || 0;
+    const x = hariIni <= area * 0.75 ? 0 : hariIni - area * 0.25;
+    if (halus) g.scrollTo({ left: x, behavior: 'smooth' }); else g.scrollLeft = x;
+  };
+  $$('[data-gantt]').forEach(g => ganttKeHariIni(g, false));
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-gantt-ke]');
+    const g = b && document.querySelector('[data-gantt]');
+    if (!g) return;
+    if (b.dataset.ganttKe === 'awal') g.scrollTo({ left: 0, behavior: 'smooth' });
+    else ganttKeHariIni(g, true);
+  });
+
+  // ---------- agenda kerja: notifikasi browser untuk pengingat ----------
+  // Data dari <span data-notif-tugas> di sidebar. Muncul maksimal sekali sehari per browser,
+  // hanya bila pengguna sudah mengizinkan lewat tombol [data-minta-notif].
+  const notifStore = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* mode privat */ } },
+  };
+  const tampilkanNotif = function (paksa) {
+    const d = document.querySelector('[data-notif-tugas]');
+    if (!d || !('Notification' in window) || Notification.permission !== 'granted') return false;
+    const kunci = 'spi.notif.' + new Date().toISOString().slice(0, 10);
+    if (!paksa && notifStore.get(kunci)) return false;
+    const n = new Notification('Agenda Kerja SPI · ' + d.dataset.notifTugas + ' pengingat', { body: d.dataset.notifTeks, tag: 'spi-agenda' });
+    n.onclick = function () { window.focus(); window.location = d.dataset.notifUrl; };
+    notifStore.set(kunci, '1');
+    return true;
+  };
+  tampilkanNotif(false);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-minta-notif]')) return;
+    if (!('Notification' in window)) { window.toast('Browser ini tidak mendukung notifikasi.'); return; }
+    if (!window.isSecureContext) { window.toast('Notifikasi hanya bisa di https:// atau localhost.'); return; }
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { window.toast('Notifikasi diblokir — izinkan lewat ikon gembok di address bar.'); return; }
+      window.toast(tampilkanNotif(true) ? 'Notifikasi aktif.' : 'Notifikasi aktif — tidak ada pengingat saat ini.');
+    });
   });
 
   // ---------- toast kecil ----------

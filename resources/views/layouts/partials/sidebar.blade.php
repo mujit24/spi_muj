@@ -35,9 +35,11 @@
         <span class="text-label-sm uppercase tracking-wider text-on-surface-variant px-2">Modul Kerja</span>
     </div>
     <nav class="flex-1 px-space-md space-y-1">
-        @foreach ($menu as [$route, $label, $icon, $aktif])
-            <a href="{{ route($route) }}" class="navlink {{ request()->routeIs(...explode('|', $aktif)) ? 'on' : '' }}" title="{{ $label }}">
+        @foreach ($menu as $m)
+            @php [$route, $label, $icon, $aktif] = $m; $badge = $m[4] ?? 0; @endphp
+            <a href="{{ route($route) }}" class="navlink relative {{ request()->routeIs(...explode('|', $aktif)) ? 'on' : '' }}" title="{{ $label }}{{ $badge ? ' · '.$badge.' pengingat' : '' }}">
                 <x-icon :name="$icon" class="text-[20px] shrink-0" /><span class="sb-hide whitespace-nowrap">{{ $label }}</span>
+                @if ($badge)<span class="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-error text-white text-[11px] font-bold grid place-items-center sb-badge">{{ $badge }}</span>@endif
             </a>
         @endforeach
     </nav>
@@ -48,4 +50,9 @@
             <p class="text-body-sm text-on-surface-variant leading-tight">Satuan Pengawas Internal · {{ \App\Models\Spi\Setting::asConfig()['perusahaan'] }}</p>
         </div>
     </div>
+    {{-- data notifikasi browser pengingat agenda kerja (public/js/spi/app.js) --}}
+    @if (! empty($pengingatTugas) && $pengingatTugas->isNotEmpty())
+        <span hidden data-notif-tugas="{{ $pengingatTugas->count() }}" data-notif-url="{{ route('tugas.index') }}"
+              data-notif-teks="{{ $pengingatTugas->take(4)->map(fn ($r) => ($r['sisa'] < 0 ? 'Lewat '.abs($r['sisa']).' hr' : ($r['sisa'] === 0 ? 'Hari ini' : 'H-'.$r['sisa'])).' · '.$r['judul'])->implode("\n") }}"></span>
+    @endif
 </aside>

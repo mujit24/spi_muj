@@ -102,4 +102,9 @@ return [
     ],
 
     'logo' => public_path('images/logo-muj.png'),
+
+    // ---------- Agenda kerja SPI (to-do list) ----------
+    'tugas_kategori' => ['Laporan', 'Tindak Lanjut', 'Pedoman & SOP', 'Rapat / Koordinasi', 'Audit / Reviu', 'Administrasi', 'Lainnya'],
+    'tugas_prioritas' => ['Tinggi' => 'bg-error-container/60 text-error', 'Sedang' => 'bg-primary-container/50 text-on-primary-fixed', 'Rendah' => 'bg-surface-container-high text-on-surface-variant'],
+    'tugas_dokumen' => ['Laporan', 'Notulen', 'Berita Acara', 'Surat / Memo', 'Bahan Paparan', 'Kertas Kerja', 'Lainnya'],
 ];

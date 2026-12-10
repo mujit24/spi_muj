@@ -22,6 +22,7 @@ textarea.fld{min-height:84px;resize:vertical}
   html.sb-mini .main-wrap{padding-left:5rem}
   html.sb-mini #sidebar .sb-hide{display:none}
   html.sb-mini #sidebar .navlink{justify-content:center;padding:.6rem}
+  html.sb-mini #sidebar .sb-badge{position:absolute;top:0;right:2px;min-width:16px;height:16px;padding:0 4px;font-size:10px}
   html.sb-mini #sidebar .sb-head{justify-content:center;padding-left:0;padding-right:0}
 }
 @media (max-width:1023px){

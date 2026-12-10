@@ -5,6 +5,7 @@
 @section('content')
     @include('dashboard._sambutan')
     @include('dashboard._ringkasan')
+    @include('dashboard._agenda')
 
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
         {{-- Penugasan triwulan berjalan --}}

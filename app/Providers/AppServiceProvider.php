@@ -16,6 +16,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Menu & gauge untuk sidebar dan header (resources/views/layouts/partials)
-        View::composer(['layouts.partials.sidebar', 'layouts.partials.header'], SidebarComposer::class);
+        View::composer(['layouts.partials.sidebar', 'layouts.partials.header', 'dashboard._agenda'], SidebarComposer::class);
     }
 }
