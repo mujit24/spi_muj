@@ -2,6 +2,8 @@
 
 namespace App\Models\Spi;
 
+use App\Services\Spi\Fmt;
+use App\Services\Spi\RkatTautan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,7 @@ class Laporan extends Model
 {
     protected $table = 'spi_laporan';
 
-    protected $fillable = ['nomor', 'jenis', 'tanggal', 'judul', 'entitas', 'unit_code', 'penugasan_id', 'status', 'link', 'keterangan', 'tahun', 'created_by'];
+    protected $fillable = ['nomor', 'jenis', 'tanggal', 'judul', 'entitas', 'unit_code', 'penugasan_id', 'rkat_id', 'status', 'link', 'keterangan', 'tahun', 'created_by'];
 
     protected $casts = ['tanggal' => 'date'];
 
@@ -25,6 +27,10 @@ class Laporan extends Model
             [, , $jenis, $thn] = NomorSpi::urai($l->nomor);
             $l->jenis = $l->jenis ?: $jenis;
             $l->tahun = $l->tahun ?: ($thn ?? config('spi.tahun'));
+            // kegiatan RKAT: dari penugasan / ditebak dari judul bila belum dipilih
+            if (! $l->rkat_id) {
+                $l->rkat_id = RkatTautan::untukLaporan($l);
+            }
         });
 
         // nomor laporan ikut tercatat di register
@@ -40,6 +46,12 @@ class Laporan extends Model
     public function penugasan(): BelongsTo
     {
         return $this->belongsTo(Penugasan::class, 'penugasan_id');
+    }
+
+    /** Kegiatan RKAT yang direalisasikan laporan ini. */
+    public function rkat(): BelongsTo
+    {
+        return $this->belongsTo(Rkat::class, 'rkat_id');
     }
 
     public function unit(): BelongsTo
@@ -62,10 +74,10 @@ class Laporan extends Model
         return $q->where('tahun', config('spi.tahun'));
     }
 
-    /** @see \App\Services\Spi\Fmt::rapikanLink() */
+    /** @see Fmt::rapikanLink() */
     public static function rapikanLink(?string $link): ?string
     {
-        return \App\Services\Spi\Fmt::rapikanLink($link);
+        return Fmt::rapikanLink($link);
     }
 
     /** Link untuk tombol "Lihat" (terbuka di tab baru). */

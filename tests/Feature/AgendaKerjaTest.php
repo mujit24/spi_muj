@@ -141,6 +141,37 @@ class AgendaKerjaTest extends TestCase
         $this->get(route('tugas.index', ['status' => 'semua', 'pic' => 'saya', 'kategori' => 'Laporan', 'q' => 'TRUBA']))->assertOk();
     }
 
+    public function test_kalender_bulan_dan_minggu(): void
+    {
+        $t = $this->buatTugas(['mulai' => '2026-12-10', 'tenggat' => '2026-12-22']); // lintas 3 minggu
+        $this->buatTugas(['judul' => 'Rapat Komite', 'mulai' => '2027-01-05', 'tenggat' => '2027-01-05', 'sub' => []]);
+
+        $data = $this->get(route('tugas.index', ['tampilan' => 'kalender', 'bulan' => '2026-12']))->assertOk()
+            ->assertSee('Desember 2026')->assertSee('Pedoman &amp; SOP SPI 2026', false)->assertSee('Reviu Komite')
+            ->viewData('kalender');
+        $this->assertCount(5, $data['minggu']); // 30 Nov – 3 Jan
+        $hari = collect($data['minggu'])->flatMap(fn ($m) => $m['hari'])
+            ->mapWithKeys(fn ($h) => [$h['tgl']->format('Y-m-d') => collect($h['tugas'])]);
+        $this->assertFalse($hari->flatten(1)->contains(fn ($r) => $r['t']->judul === 'Rapat Komite'));
+        // tugas 10–22 Des ditulis di tiap hari kerja (+ tanpa Sabtu/Minggu di tengah rentang)
+        $ada = $hari->filter(fn ($l) => $l->contains(fn ($r) => $r['t']->id === $t->id))->keys()->all();
+        $this->assertSame(['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22'], $ada);
+        $akhir = $hari['2026-12-22']->firstWhere('t.id', $t->id);
+        $this->assertSame([true, 9 + 4, 13], [$akhir['tenggat'], $akhir['ke'], $akhir['dari']]);
+        $this->assertTrue($hari['2026-12-10']->firstWhere('t.id', $t->id)['mulai']);
+
+        $this->get(route('tugas.index', ['tampilan' => 'kalender', 'bulan' => '2027-01']))->assertSee('Rapat Komite');
+        $minggu = $this->get(route('tugas.index', ['tampilan' => 'kalender', 'mode' => 'minggu', 'bulan' => '2027-01-07']))->assertOk()->viewData('kalender');
+        $this->assertCount(1, $minggu['minggu']);
+        $this->assertSame('2026-12-28', $minggu['sebelum']);
+        $this->get(route('tugas.index', ['tampilan' => 'kalender', 'bulan' => 'ngawur']))->assertOk();
+
+        // klik + di tanggal → form tugas satu hari di tanggal itu
+        $this->get(route('tugas.create', ['tanggal' => '2026-12-24']))->assertOk()->assertSee('value="2026-12-24"', false);
+        $this->actingAs($this->user('pimpinan'))->get(route('tugas.index', ['tampilan' => 'kalender']))->assertOk()
+            ->assertDontSee(route('tugas.create', ['tanggal' => today()->format('Y-m-d')]), false);
+    }
+
     public function test_update_progres_manual_dengan_catatan_dan_riwayat(): void
     {
         $t = $this->buatTugas(['judul' => 'Internal Audit Charter (IAC)', 'sub' => []]);

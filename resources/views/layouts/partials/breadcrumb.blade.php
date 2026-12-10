@@ -1,6 +1,6 @@
 {{--
     Breadcrumb. Di view anak (sebelum @section):
-    @php($breadcrumbs = [['label' => 'PKAT 2026', 'url' => route('penugasan.index')], ['label' => 'Detail']])
+    @php($breadcrumbs = [['label' => 'RKAT · PKAT '.config('spi.tahun'), 'url' => route('rkat.pkat', ['tahun' => config('spi.tahun')])], ['label' => 'Detail']])
 --}}
 @if (! empty($breadcrumbs))
     <nav class="flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant mb-space-md">

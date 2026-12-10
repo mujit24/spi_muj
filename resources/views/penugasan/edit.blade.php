@@ -4,7 +4,7 @@
 
 @php
     $breadcrumbs = [
-        ['label' => 'PKAT '.config('spi.tahun'), 'url' => route('penugasan.index')],
+        ['label' => 'RKAT · PKAT '.config('spi.tahun'), 'url' => route('rkat.pkat', ['tahun' => config('spi.tahun')])],
         ['label' => $penugasan->kode, 'url' => route('penugasan.show', $penugasan)],
         ['label' => 'Ubah'],
     ];

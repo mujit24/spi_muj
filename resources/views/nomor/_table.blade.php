@@ -1,10 +1,12 @@
-{{-- Tabel register nomor (format sheet "8. Nomor SPI": No · Tanggal · Entitas · Kategori · Keterangan · Status) --}}
+{{-- Tabel register nomor (format sheet "8. Nomor SPI": No · Tanggal · Entitas · Kategori · Keterangan · Status)
+     + kolom Dokumen: link laporan (dari menu Laporan) untuk nomor laporan. Data: $list, $laporan (keyBy nomor). --}}
 @use('App\Services\Spi\Fmt')
 @php $spi = auth()->user()->role === 'SPI'; @endphp
 
 <x-card padding="md">
     <x-datatable key="nomor" :empty="$list->isEmpty()" empty-text="Register masih kosong." :headers="array_merge([
         ['label' => 'Nomor', 'width' => 250],
+        ['label' => 'Dokumen', 'width' => 100],
         ['label' => 'Tanggal', 'width' => 130],
         ['label' => 'Entitas', 'width' => 120],
         ['label' => 'Kategori', 'width' => 110],
@@ -15,10 +17,18 @@
         @foreach ($list as $n)
             <tr class="hover:bg-surface-container-low/60 align-top">
                 <td class="py-3 px-4 text-[13px] font-bold">{{ $n->nomor }}</td>
+                <td class="py-3 px-4">
+                    @if ($l = $laporan[$n->nomor] ?? null)
+                        @include('laporan._tombol_lihat', ['l' => $l, 'kecil' => true])
+                    @else
+                        <span class="text-label-sm text-on-surface-variant">–</span>
+                    @endif
+                </td>
                 <td class="py-3 px-4 text-body-sm">{{ Fmt::tgl($n->tanggal) }}</td>
                 <td class="py-3 px-4 text-body-sm">{{ $n->entitas ?: '–' }}</td>
                 <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-surface-container-high text-label-sm font-bold" data-tip="{{ config('spi.kategori_nomor.'.$n->kategori, $n->kategori) }}">{{ $n->kategori }}</span></td>
                 <td class="py-3 px-4 text-body-sm">{{ $n->keterangan }}</td>
+
                 <td class="py-3 px-4 text-body-sm">
                     @if ($n->penugasan)
                         <a href="{{ route('penugasan.show', $n->penugasan) }}" class="text-primary underline">{{ $n->penugasan->kode }}</a>

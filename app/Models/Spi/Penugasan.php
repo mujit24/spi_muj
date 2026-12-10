@@ -2,6 +2,7 @@
 
 namespace App\Models\Spi;
 
+use App\Services\Spi\RkatTautan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ class Penugasan extends Model
 
     protected $fillable = [
         'uid', 'kode', 'kategori', 'sumber', 'judul', 'unit_code', 'tahun', 'triwulan',
-        'mulai', 'selesai', 'real_selesai', 'ketua_id', 'hp', 'tahap', 'no_laporan', 'detail',
+        'mulai', 'selesai', 'real_selesai', 'ketua_id', 'hp', 'tahap', 'no_laporan', 'detail', 'rkat_id',
         'st_no', 'st_tgl', 'st_dasar', 'st_maksud', 'st_hari',
         'pka_no', 'pka_tgl', 'pka_template', 'pka_lingkup', 'pka_tujuan', 'pka_kriteria', 'pka_metode',
         'created_by', 'updated_by',
@@ -32,6 +33,16 @@ class Penugasan extends Model
         'pka_metode' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        // kegiatan RKAT tahun itu ditebak dari judul (bila belum ada)
+        static::saving(function (Penugasan $p) {
+            if (! $p->rkat_id || $p->isDirty('tahun')) {
+                $p->rkat_id = RkatTautan::tebak((int) $p->tahun, $p->judul);
+            }
+        });
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uid';
@@ -41,6 +52,11 @@ class Penugasan extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'unit_code', 'code');
+    }
+
+    public function rkat(): BelongsTo
+    {
+        return $this->belongsTo(Rkat::class, 'rkat_id');
     }
 
     public function ketua(): BelongsTo

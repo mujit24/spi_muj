@@ -1,5 +1,9 @@
-{{-- Filter daftar PKAT: kategori (pil), triwulan, jenis, unit. Lewat query string (GET). --}}
-@php $q = fn (array $ubah) => route('penugasan.index', array_merge($filter, $ubah)); @endphp
+{{-- Filter daftar PKAT (tab "PKAT & Laporan" RKAT): kategori (pil), triwulan, jenis, unit. Tahun & entitas dari filter RKAT ($f). --}}
+@php
+    $tetap = ['tahun' => $f['tahun'], 'entitas' => $f['entitas']];
+    $q = fn (array $ubah) => route('rkat.pkat', array_merge($tetap, $filter, $ubah));
+    $total = $ringkasPkat['penugasan'];
+@endphp
 
 <div class="flex flex-wrap gap-2 mb-space-md">
     <a href="{{ $q(['kat' => 'all']) }}" class="px-4 py-1.5 rounded-full text-[13px] font-semibold {{ $filter['kat'] === 'all' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-surface-container-high text-on-surface-variant' }}">Semua ({{ $total }})</a>
@@ -10,8 +14,8 @@
     @endforeach
 </div>
 
-<form method="GET" action="{{ route('penugasan.index') }}" class="flex flex-wrap items-center gap-2 mb-space-md">
-    <input type="hidden" name="kat" value="{{ $filter['kat'] }}">
+<form method="GET" action="{{ route('rkat.pkat') }}" class="flex flex-wrap items-center gap-2 mb-space-md">
+    @foreach ($tetap + ['kat' => $filter['kat']] as $h => $v)<input type="hidden" name="{{ $h }}" value="{{ $v }}">@endforeach
     <span class="text-label-sm text-on-surface-variant">Triwulan:</span>
     <div class="inline-flex bg-surface-container-high p-1 rounded-full">
         @foreach (['all' => 'Semua', '1' => 'TW 1', '2' => 'TW 2', '3' => 'TW 3', '4' => 'TW 4'] as $tw => $l)

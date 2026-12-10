@@ -6,7 +6,7 @@
 @php
     $K = $p->kat();
     $spi = auth()->user()->role === 'SPI';
-    $breadcrumbs = [['label' => 'PKAT '.config('spi.tahun'), 'url' => route('penugasan.index')], ['label' => $p->kode]];
+    $breadcrumbs = [['label' => 'RKAT · PKAT '.config('spi.tahun'), 'url' => route('rkat.pkat', ['tahun' => config('spi.tahun')])], ['label' => $p->kode]];
 @endphp
 
 @section('content')

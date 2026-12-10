@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\PenugasanController;
+use App\Http\Controllers\RkatPkatController;
 use Illuminate\Support\Facades\Route;
 
-// PKAT 2026 & Input Penugasan — views: resources/views/penugasan/*
+// Input & detail penugasan — views: resources/views/penugasan/*
+// Daftar PKAT kini menjadi tab "PKAT & Laporan" di RKAT MUJ Group (rkat.pkat); penugasan.index mengalihkan ke sana.
 // Catatan: rute SPI (create/edit) didaftarkan lebih dulu agar "penugasan/create" tidak tertangkap {penugasan}.
 Route::middleware('spi.role:SPI')->group(function () {
     Route::resource('penugasan', PenugasanController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
@@ -12,5 +14,6 @@ Route::middleware('spi.role:SPI')->group(function () {
 });
 
 Route::middleware('spi.role:SPI,PIMPINAN')->group(function () {
-    Route::resource('penugasan', PenugasanController::class)->only(['index', 'show']);
+    Route::get('penugasan', [RkatPkatController::class, 'lama'])->name('penugasan.index');
+    Route::resource('penugasan', PenugasanController::class)->only(['show']);
 });

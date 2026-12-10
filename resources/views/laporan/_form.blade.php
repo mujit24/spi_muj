@@ -31,6 +31,22 @@
              :options="['' => '—'] + $units->pluck('name', 'code')->all()" />
     <x-field label="Status" name="status" type="select" :value="$l->status ?? 'Terbit'" :options="['Terbit' => 'Terbit', 'Draft' => 'Draft', 'Tidak Dibuat' => 'Tidak Dibuat']" />
 
+    <div class="sm:col-span-3">
+        <label class="lbl" for="f_rkat_id">Kegiatan RKAT yang direalisasikan</label>
+        <select id="f_rkat_id" name="rkat_id" class="fld">
+            <option value="">— otomatis (dari surat tugas / judul laporan) —</option>
+            @foreach ($rkatList->groupBy('tahun') as $thn => $ks)
+                <optgroup label="RKAT {{ $thn }}">
+                    @foreach ($ks as $k)
+                        <option value="{{ $k->id }}" @selected((string) old('rkat_id', $l->rkat_id) === (string) $k->id)>{{ $k->no }}. {{ $k->nama_kegiatan }}</option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        </select>
+        <p class="text-label-sm text-on-surface-variant mt-1">Laporan tampil di kegiatan ini pada RKAT MUJ Group (rencana, realisasi, laporan bulanan).</p>
+        @error('rkat_id')<p class="err">{{ $message }}</p>@enderror
+    </div>
+
     <x-field wrap="sm:col-span-3" label="Link laporan (Google Drive)" name="link" type="url" :value="$l->link"
              placeholder="https://drive.google.com/file/d/…/view"
              help="Tempel link berkas laporan dari Google Drive (Bagikan → Salin link). Pastikan akses berkas dibuka untuk pengguna yang perlu melihat." />

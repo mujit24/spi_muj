@@ -67,8 +67,8 @@ class SpiPenugasanTest extends TestCase
 
         foreach ([
             route('dashboard') => 'Status Tindak Lanjut',
-            route('penugasan.index') => 'Program Kerja Audit Tahunan',
-            route('penugasan.index', ['kat' => 'AO', 'tw' => 1]) => 'PKAT-AO-01',
+            route('rkat.pkat', ['tahun' => 2026]) => 'PKAT &amp; Laporan SPI MUJ Group 2026',
+            route('rkat.pkat', ['tahun' => 2026, 'kat' => 'AO', 'tw' => 1]) => 'PKAT-AO-01',
             route('penugasan.create') => 'Input Penugasan Pengawasan',
             route('penugasan.show', $p) => 'Dokumen (ST · PKA · KKP)',
             route('penugasan.edit', $p) => 'Ubah penugasan',
@@ -85,13 +85,15 @@ class SpiPenugasanTest extends TestCase
     public function test_hak_akses_per_peran(): void
     {
         $this->actingAs($this->user('pimpinan'));
-        $this->get(route('penugasan.index'))->assertOk();
+        $this->get(route('penugasan.index'))->assertRedirect(route('rkat.pkat', ['tahun' => 2026, 'entitas' => 'GROUP']));
+        $this->get(route('rkat.pkat', ['tahun' => 2026]))->assertOk()->assertDontSee('Penugasan baru');
         $this->get(route('penugasan.create'))->assertForbidden();
         $this->get(route('pengaturan.index'))->assertForbidden();
 
         $this->actingAs($this->user('keu'));
         $this->get(route('dashboard'))->assertForbidden();
         $this->get(route('penugasan.index'))->assertForbidden();
+        $this->get(route('rkat.pkat'))->assertForbidden();
         $this->get('/dokumen/penugasan/P_MUJI/pka.pdf')->assertForbidden();
         $lain = Rekomendasi::where('unit_code', '!=', 'KEU')->first();
         $this->get(route('tindak-lanjut.show', $lain))->assertForbidden();

@@ -99,6 +99,8 @@ return [
         'ttdJabatan' => 'Kepala Divisi Satuan Pengawas Internal',
         'lastST' => 74,
         'lastPKA' => 77,
+        'rkatSetujuNama' => '',          // penyetuju RKAT (diisi lewat seeder / pengaturan)
+        'rkatSetujuJabatan' => 'Direktur',
     ],
 
     'logo' => public_path('images/logo-muj.png'),
@@ -107,4 +109,30 @@ return [
     'tugas_kategori' => ['Laporan', 'Tindak Lanjut', 'Pedoman & SOP', 'Rapat / Koordinasi', 'Audit / Reviu', 'Administrasi', 'Lainnya'],
     'tugas_prioritas' => ['Tinggi' => 'bg-error-container/60 text-error', 'Sedang' => 'bg-primary-container/50 text-on-primary-fixed', 'Rendah' => 'bg-surface-container-high text-on-surface-variant'],
     'tugas_dokumen' => ['Laporan', 'Notulen', 'Berita Acara', 'Surat / Memo', 'Bahan Paparan', 'Kertas Kerja', 'Lainnya'],
+
+    // ---------- RKAT SPI MUJ Group (Holding + Anak Perusahaan) ----------
+    // kode => [label singkat, nama lengkap, PIC bawaan]
+    'rkat_entitas' => [
+        'HOLDING' => ['MUJ Holding', 'PT Migas Utama Jabar (Perseroda) & MUJ ONWJ', 'SPI MUJ'],
+        'MUJI' => ['MUJI', 'Anak Perusahaan MUJI', 'SPI MUJI'],
+        'ENM' => ['ENM', 'Anak Perusahaan ENM', 'SPI ENM'],
+    ],
+    // pola teks "waktu pelaksanaan" => [bulan mulai, bulan selesai] (dicocokkan berurutan, huruf kecil)
+    'rkat_waktu' => [
+        'semester i dan semester ii' => [1, 12],
+        'semester ii' => [7, 12],
+        'semester i' => [1, 6],
+        'sepanjang tahun' => [1, 12],
+        'setiap triwulan' => [1, 12],
+        'triwulan iv' => [10, 12],
+        'triwulan iii' => [7, 9],
+        'triwulan ii' => [4, 6],
+        'triwulan i' => [1, 3],
+    ],
+    'rkat_status' => [
+        'BELUM' => ['Belum mulai', 'bg-surface-container-high text-on-surface-variant'],
+        'BERJALAN' => ['Berjalan', 'bg-primary-container/50 text-on-primary-fixed'],
+        'SELESAI' => ['Selesai', 'bg-tertiary-container/40 text-tertiary'],
+        'TUNDA' => ['Ditunda', 'bg-error-container/60 text-error'],
+    ],
 ];

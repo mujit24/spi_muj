@@ -3,7 +3,7 @@
 
 <div class="flex flex-wrap items-center gap-2 mb-space-md">
     <div class="inline-flex bg-surface-container-high p-1 rounded-full">
-        @foreach (['daftar' => ['Daftar', 'view_list'], 'papan' => ['Papan', 'view_kanban'], 'gantt' => ['Gantt chart', 'view_timeline']] as $k => [$l, $ic])
+        @foreach (['daftar' => ['Daftar', 'view_list'], 'papan' => ['Papan', 'view_kanban'], 'kalender' => ['Kalender', 'calendar_month'], 'gantt' => ['Gantt chart', 'view_timeline']] as $k => [$l, $ic])
             <a href="{{ $q(['tampilan' => $k]) }}" class="flex items-center gap-1 px-4 py-1.5 rounded-full text-[13px] font-semibold {{ $filter['tampilan'] === $k ? 'bg-inverse-surface text-inverse-on-surface' : 'text-on-surface-variant hover:text-on-surface' }}">
                 <x-icon :name="$ic" class="text-[16px]" />{{ $l }}
             </a>
@@ -15,7 +15,7 @@
     @endforeach
 
     <form method="GET" action="{{ route('tugas.index') }}" class="flex flex-wrap items-center gap-2 ml-auto">
-        @foreach (['tampilan', 'status', 'skala'] as $h)<input type="hidden" name="{{ $h }}" value="{{ $filter[$h] }}">@endforeach
+        @foreach (['tampilan', 'status', 'skala', 'bulan', 'mode'] as $h)<input type="hidden" name="{{ $h }}" value="{{ $filter[$h] }}">@endforeach
         <select name="pic" data-autosubmit class="fld !w-auto !py-1.5 !text-[13px]">
             <option value="all">Semua PIC</option>
             <option value="saya" @selected($filter['pic'] === 'saya')>Tugas saya</option>

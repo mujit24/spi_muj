@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Spi\Laporan;
 use App\Models\Spi\NomorSpi;
 use App\Models\Spi\Penugasan;
 use Illuminate\Http\RedirectResponse;
@@ -19,13 +20,16 @@ class NomorController extends Controller
     public function index(Request $request): View
     {
         $f = $this->filter($request, ['kategori' => 'all', 'q' => '']);
+        $list = NomorSpi::query()->tahunIni()->with('penugasan')
+            ->when($f['kategori'] !== 'all', fn ($q) => $q->where('kategori', $f['kategori']))
+            ->when($f['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('nomor', 'like', "%{$f['q']}%")->orWhere('keterangan', 'like', "%{$f['q']}%")->orWhere('entitas', 'like', "%{$f['q']}%")))
+            ->orderBy('urut')->orderBy('sub')->get();
 
         return view('nomor.index', [
             'filter' => $f,
-            'list' => NomorSpi::query()->tahunIni()->with('penugasan')
-                ->when($f['kategori'] !== 'all', fn ($q) => $q->where('kategori', $f['kategori']))
-                ->when($f['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('nomor', 'like', "%{$f['q']}%")->orWhere('keterangan', 'like', "%{$f['q']}%")->orWhere('entitas', 'like', "%{$f['q']}%")))
-                ->orderBy('urut')->orderBy('sub')->get(),
+            'list' => $list,
+            // nomor laporan → laporannya (untuk tombol "Lihat" link dokumen)
+            'laporan' => Laporan::query()->whereIn('nomor', $list->pluck('nomor'))->get()->keyBy('nomor'),
             'perKategori' => NomorSpi::query()->tahunIni()->selectRaw('kategori, count(*) n')->groupBy('kategori')->pluck('n', 'kategori'),
             'berikutnya' => NomorSpi::berikutnya(),
         ]);

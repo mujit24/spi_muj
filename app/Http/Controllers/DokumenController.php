@@ -53,7 +53,7 @@ class DokumenController extends Controller
 
     public function pkat(string $format): Response|StreamedResponse
     {
-        $tahun = (int) config('spi.tahun');
+        $tahun = (int) request()->query('tahun', config('spi.tahun'));
         $rows = Penugasan::query()->with(['unit', 'ketua', 'anggota'])->where('tahun', $tahun)
             ->orderBy('triwulan')->orderBy('mulai')->get();
         $cfg = Setting::asConfig();

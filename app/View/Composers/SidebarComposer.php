@@ -46,7 +46,8 @@ class SidebarComposer
         $m = [
             ['dashboard', 'Dashboard Overview', 'grid_view', 'dashboard'],
             ['tugas.index', 'Agenda Kerja', 'checklist', 'tugas.*', $pengingat],
-            ['penugasan.index', 'PKAT '.config('spi.tahun'), 'event_note', 'penugasan.index|penugasan.show'],
+            // PKAT per tahun = tab "PKAT & Laporan" di RKAT MUJ Group
+            ['rkat.index', 'RKAT MUJ Group', 'account_tree', 'rkat.*|penugasan.show'],
             ['laporan.index', 'Laporan', 'description', 'laporan.*'],
             ['tindak-lanjut.index', 'Monitoring TL', 'fact_check', 'tindak-lanjut.*'],
             ['matriks.index', 'Matriks per Unit', 'table_chart', 'matriks.*'],

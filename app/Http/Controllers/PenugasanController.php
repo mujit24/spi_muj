@@ -22,19 +22,6 @@ class PenugasanController extends Controller
 {
     public function __construct(private PenugasanService $svc) {}
 
-    public function index(Request $request): View
-    {
-        $filter = $this->filter($request, ['kat' => 'all', 'tw' => 'all', 'unit' => 'all', 'jenis' => 'all', 'q' => '']);
-
-        return view('penugasan.index', [
-            'filter' => $filter,
-            'list' => Penugasan::query()->tahunIni()->with(['unit', 'ketua'])->filter($filter)->orderBy('triwulan')->orderBy('mulai')->get(),
-            'perKategori' => Penugasan::query()->tahunIni()->selectRaw('kategori, count(*) as n')->groupBy('kategori')->pluck('n', 'kategori'),
-            'total' => Penugasan::query()->tahunIni()->count(),
-            'units' => Unit::query()->orderBy('type')->orderBy('name')->get(),
-        ]);
-    }
-
     public function create(Request $request): View
     {
         $kat = $request->query('kat', 'AO');

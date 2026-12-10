@@ -18,6 +18,8 @@
 
     @if ($filter['tampilan'] === 'gantt')
         @include('tugas._gantt')
+    @elseif ($filter['tampilan'] === 'kalender')
+        @include('tugas._kalender')
     @elseif ($filter['tampilan'] === 'papan')
         @include('tugas._papan')
     @else

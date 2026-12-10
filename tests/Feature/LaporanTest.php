@@ -7,6 +7,7 @@ use App\Models\Spi\NomorSpi;
 use App\Models\Spi\Penugasan;
 use App\Models\Spi\Rekomendasi;
 use App\Models\User;
+use App\Services\Spi\Fmt;
 use Database\Seeders\DataRealSpi2026Seeder;
 use Database\Seeders\DemoPenugasanSeeder;
 use Database\Seeders\MasterDataSeeder;
@@ -77,7 +78,8 @@ class LaporanTest extends TestCase
             route('nomor.index', ['kategori' => 'KONF']) => '080/KONF/SPI/MUJ/XI/2026',
             route('nomor.create') => '081/PEMB/SPI/MUJ',
             route('penugasan.show', $l->penugasan) => '068/LHA/SPI/MUJ/X/2026',
-            route('penugasan.index') => 'PKAT-AK-04/2026',
+            route('rkat.pkat', ['tahun' => 2026]) => 'PKAT-AK-04/2026',
+            route('rkat.pkat', ['tahun' => 2026, 'q' => $l->penugasan->kode]) => $l->nomor,
             route('tindak-lanjut.index', ['q' => '067/LHA']) => '067/LHA/SPI/MUJ/X/2026',
             route('pengaturan.index') => 'Register Nomor SPI',
         ] as $url => $teks) {
@@ -152,6 +154,10 @@ class LaporanTest extends TestCase
         $this->assertMatchesRegularExpression($tombol, $this->get(route('laporan.index'))->assertOk()->getContent());
         $this->assertMatchesRegularExpression($tombol, $this->get(route('laporan.show', $l))->assertOk()->getContent());
         $this->assertMatchesRegularExpression($tombol, $this->get(route('penugasan.show', $l->penugasan))->assertOk()->getContent());
+        // link juga tampil di Register Nomor dan tab PKAT & Laporan (RKAT MUJ Group)
+        $this->assertMatchesRegularExpression($tombol, $this->get(route('nomor.index'))->assertOk()->getContent());
+        $this->assertMatchesRegularExpression($tombol, $this->get(route('rkat.pkat', ['tahun' => 2026]))->assertOk()->getContent());
+        $this->assertMatchesRegularExpression($tombol, $this->get(route('rkat.pkat', ['tahun' => 2026, 'entitas' => 'HOLDING']))->assertOk()->getContent());
         $temuan = $l->rekomendasi()->firstOrFail();
         $this->assertMatchesRegularExpression($tombol, $this->get(route('tindak-lanjut.show', $temuan))->assertOk()->getContent());
 
@@ -173,7 +179,7 @@ class LaporanTest extends TestCase
             ->assertRedirect(route('nomor.index'));
         // form baru: 082, kode & romawi mengikuti kategori/tanggal, JS penyusun nomor terpasang
         $this->get(route('nomor.create'))->assertOk()
-            ->assertSee('value="082/PEMB/SPI/MUJ/'.\App\Services\Spi\Fmt::romawi(today()).'/'.today()->year.'"', false)
+            ->assertSee('value="082/PEMB/SPI/MUJ/'.Fmt::romawi(today()).'/'.today()->year.'"', false)
             ->assertSee('data-nomor-auto', false)->assertSee('data-kat="#f_kategori"', false)->assertSee('data-urut="082"', false);
         $this->post(route('nomor.store'), ['nomor' => 'tanpa-angka', 'kategori' => 'PEMB'])->assertSessionHasErrors('nomor');
         // angka urut 081 sudah terpakai walau kodenya beda → ditolak, disarankan 082

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Spi\Laporan;
 use App\Models\Spi\Penugasan;
+use App\Models\Spi\Rkat;
 use App\Models\Spi\Unit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,6 +91,7 @@ class LaporanController extends Controller
             'entitas' => ['nullable', 'string', 'max:100'],
             'unit_code' => ['nullable', 'exists:spi_units,code'],
             'penugasan_id' => ['nullable', 'exists:spi_penugasan,id'],
+            'rkat_id' => ['nullable', 'exists:spi_rkat,id'],
             'status' => ['required', Rule::in(['Terbit', 'Draft', 'Tidak Dibuat'])],
             'link' => ['nullable', 'url:http,https', 'max:1000'],
             'keterangan' => ['nullable', 'string', 'max:3000'],
@@ -117,6 +119,7 @@ class LaporanController extends Controller
     {
         return [
             'penugasan' => Penugasan::query()->tahunIni()->orderBy('st_no')->get(['id', 'kode', 'judul', 'st_no', 'unit_code']),
+            'rkatList' => Rkat::query()->where('tahun', '>=', (int) config('spi.tahun') - 1)->orderByDesc('tahun')->orderBy('urut')->get(['id', 'tahun', 'no', 'nama_kegiatan']),
             'units' => Unit::query()->where('aktif', true)->orderBy('type')->orderBy('name')->get(),
         ];
     }

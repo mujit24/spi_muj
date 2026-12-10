@@ -24,7 +24,7 @@ class TugasController extends Controller
 {
     public function index(Request $request): View
     {
-        $f = $this->filter($request, ['tampilan' => 'daftar', 'status' => 'aktif', 'pic' => 'all', 'kategori' => 'all', 'q' => '', 'skala' => 'hari']);
+        $f = $this->filter($request, ['tampilan' => 'daftar', 'status' => 'aktif', 'pic' => 'all', 'kategori' => 'all', 'q' => '', 'skala' => 'hari', 'bulan' => '', 'mode' => 'bulan']);
         $user = $request->user();
 
         $list = Tugas::query()->with(['sub', 'pic', 'penugasan'])->withCount('dokumen')
@@ -59,13 +59,17 @@ class TugasController extends Controller
                     ->sortBy(fn (Tugas $t) => [$t->urut ?: PHP_INT_MAX, $t->tenggat->timestamp])->values())
                 : null,
             'gantt' => $f['tampilan'] === 'gantt' ? $this->gantt($list, $f['skala']) : null,
+            'kalender' => $f['tampilan'] === 'kalender' ? $this->kalender($list, $f['bulan'], $f['mode']) : null,
         ]);
     }
 
     public function create(Request $request): View
     {
+        // dari kalender: ?tanggal=Y-m-d → tugas satu hari di tanggal itu
+        $tgl = rescue(fn () => Carbon::createFromFormat('!Y-m-d', (string) $request->query('tanggal')), null, false);
+
         return view('tugas.create', $this->formData() + ['t' => new Tugas([
-            'mulai' => today(), 'tenggat' => today()->addDays(7), 'prioritas' => 'Sedang', 'ingatkan_hari' => 3,
+            'mulai' => $tgl ?? today(), 'tenggat' => $tgl ?? today()->addDays(7), 'prioritas' => 'Sedang', 'ingatkan_hari' => 3,
             'pic_id' => $request->user()->id, 'penugasan_id' => $request->query('penugasan'),
         ])]);
     }
@@ -168,6 +172,65 @@ class TugasController extends Controller
             'awal' => $awal, 'hari' => $hari, 'px' => $px, 'bulan' => array_values($bulan), 'tanggal' => $tanggal,
             'hariIni' => (int) $awal->diffInDays(today()),
             'x' => fn (Carbon $d) => (int) $awal->diffInDays($d) * $px,
+        ];
+    }
+
+    // ---------- Kalender ----------
+
+    /**
+     * Data kalender (Senin–Minggu). mode=bulan: semua minggu di bulan itu; mode=minggu: satu minggu.
+     * Tiap hari berisi daftar tugas yang sedang berjalan di hari itu (mulai ≤ hari ≤ tenggat) — tugas ditulis ulang
+     * di setiap harinya, tidak digambar sebagai batang panjang. Sabtu/Minggu hanya diisi bila hari itu tanggal mulai /
+     * tenggat tugas. Ditambah sub-tugas yang bertenggat di hari itu.
+     */
+    private function kalender(Collection $list, string $bulan, string $mode): array
+    {
+        $mode = $mode === 'minggu' ? 'minggu' : 'bulan';
+        $acuan = rescue(fn () => Carbon::createFromFormat('!Y-m-d', strlen($bulan) === 7 ? $bulan.'-01' : $bulan), null, false) ?? today();
+        if ($mode === 'bulan' && strlen($bulan) !== 7 && $acuan->isSameMonth(today())) {
+            $acuan = today();
+        }
+
+        [$awal, $akhir] = $mode === 'minggu'
+            ? [$acuan->copy()->startOfWeek(), $acuan->copy()->endOfWeek()->startOfDay()]
+            : [$acuan->copy()->startOfMonth()->startOfWeek(), $acuan->copy()->endOfMonth()->endOfWeek()->startOfDay()];
+
+        // urutan dalam satu hari: belum selesai dulu, tenggat terdekat, lalu judul
+        $urut = $list->sortBy(fn (Tugas $t) => [$t->selesai() ? 1 : 0, $t->tenggat->timestamp, $t->judul])->values();
+
+        $minggu = [];
+        for ($ws = $awal->copy(); $ws->lte($akhir); $ws->addWeek()) {
+            $hari = [];
+            for ($i = 0; $i < 7; $i++) {
+                $d = $ws->copy()->addDays($i);
+                $tugas = $urut->filter(fn (Tugas $t) => $d->between($t->mulai, $t->tenggat)
+                    && (! $d->isWeekend() || $d->isSameDay($t->mulai) || $d->isSameDay($t->tenggat)))
+                    ->map(fn (Tugas $t) => ['t' => $t, 'mulai' => $d->isSameDay($t->mulai), 'tenggat' => $d->isSameDay($t->tenggat),
+                        'ke' => (int) $t->mulai->diffInDays($d) + 1, 'dari' => (int) $t->mulai->diffInDays($t->tenggat) + 1])
+                    ->values()->all();
+                $sub = [];
+                foreach ($urut as $t) {
+                    foreach ($t->sub as $s) {
+                        if ($s->tenggat && $s->tenggat->isSameDay($d)) {
+                            $sub[] = ['s' => $s, 't' => $t];
+                        }
+                    }
+                }
+                $hari[] = ['tgl' => $d, 'luar' => $mode === 'bulan' && ! $d->isSameMonth($acuan), 'libur' => $d->isWeekend(),
+                    'hariIni' => $d->isToday(), 'tugas' => $tugas, 'sub' => $sub];
+            }
+            $minggu[] = ['hari' => $hari];
+        }
+
+        $label = $mode === 'minggu'
+            ? Fmt::tgl($awal).' – '.Fmt::tgl($akhir)
+            : Fmt::BULAN[$acuan->month - 1].' '.$acuan->year;
+
+        return [
+            'mode' => $mode, 'label' => $label, 'minggu' => $minggu,
+            'sebelum' => $mode === 'minggu' ? $awal->copy()->subWeek()->format('Y-m-d') : $acuan->copy()->subMonthNoOverflow()->format('Y-m'),
+            'sesudah' => $mode === 'minggu' ? $awal->copy()->addWeek()->format('Y-m-d') : $acuan->copy()->addMonthNoOverflow()->format('Y-m'),
+            'acuan' => $acuan->format('Y-m-d'),
         ];
     }
 

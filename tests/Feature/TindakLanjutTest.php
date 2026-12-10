@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Spi\Laporan;
 use App\Models\Spi\Penugasan;
 use App\Models\Spi\Rekomendasi;
 use App\Models\Spi\Unit;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Services\Spi\WaktuTarget;
 use Database\Seeders\RekomendasiSeeder;
 use Database\Seeders\SpiSeeder;
+use Database\Seeders\TindakLanjutSpi2026Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -35,7 +37,7 @@ class TindakLanjutTest extends TestCase
     /** File .xlsx seperti hasil "Download → Microsoft Excel" dari sheet divisi. */
     private function fileSheet(array $rows): UploadedFile
     {
-        $book = new Spreadsheet();
+        $book = new Spreadsheet;
         $book->getActiveSheet()->setTitle('1. Entry Meeting -Sekper');
         $book->getActiveSheet()->fromArray(array_merge([[
             'No', 'User', 'Pemeriksaaan', 'Keterangan', 'Kondisi', 'Risiko', 'Rekomendasi', 'Tanggapan Auditee', 'Rencana Aksi',
@@ -109,7 +111,7 @@ class TindakLanjutTest extends TestCase
 
     public function test_seeder_data_google_sheets_58_baris_tidak_dobel(): void
     {
-        $this->seed(\Database\Seeders\TindakLanjutSpi2026Seeder::class);
+        $this->seed(TindakLanjutSpi2026Seeder::class);
         $q = fn () => Rekomendasi::query()->where('created_at', '>=', now()->subMinute())->whereNotNull('no_urut');
         $this->assertSame(58, $q()->count());
         $this->assertSame(['KEU' => 14, 'SDM' => 24, 'SEKPER' => 18, 'SPB' => 2], $q()->selectRaw('unit_code, count(*) n')->groupBy('unit_code')->orderBy('unit_code')->pluck('n', 'unit_code')->map(fn ($n) => (int) $n)->all());
@@ -120,7 +122,7 @@ class TindakLanjutTest extends TestCase
         $this->assertSame('BTL', $bpjs->status);
         $this->assertSame('2026-09-30', $bpjs->histori->first()->tanggal->toDateString());
 
-        $this->seed(\Database\Seeders\TindakLanjutSpi2026Seeder::class);
+        $this->seed(TindakLanjutSpi2026Seeder::class);
         $this->assertSame(58, $q()->count());
     }
 
@@ -128,7 +130,7 @@ class TindakLanjutTest extends TestCase
     {
         $this->actingAs($this->user('spi'));
         $rows = [['1', 'Div SPB', 'Evaluasi SPI', '', 'Kondisi uji. Detail.', 'Risiko', 'Rekomendasi uji', '', '', 'Desember 2026', '', '', '', '', '']];
-        $lap = \App\Models\Spi\Laporan::create(['nomor' => '090/LHE/SPI/MUJ/XI/2026', 'jenis' => 'LHE', 'judul' => 'LHE uji', 'status' => 'Terbit']);
+        $lap = Laporan::create(['nomor' => '090/LHE/SPI/MUJ/XI/2026', 'jenis' => 'LHE', 'judul' => 'LHE uji', 'status' => 'Terbit']);
         $this->post(route('tindak-lanjut.import'), ['unit_code' => 'SPB', 'laporan_id' => $lap->id, 'file' => $this->fileSheet($rows)])->assertRedirect();
         $r = Rekomendasi::where('temuan', 'Kondisi uji. Detail.')->firstOrFail();
         $this->assertSame($lap->id, $r->laporan_id);
@@ -139,7 +141,7 @@ class TindakLanjutTest extends TestCase
     public function test_impor_tolak_file_tanpa_header(): void
     {
         $this->actingAs($this->user('spi'));
-        $book = new Spreadsheet();
+        $book = new Spreadsheet;
         $book->getActiveSheet()->fromArray([['a', 'b'], ['1', '2']]);
         $path = tempnam(sys_get_temp_dir(), 'x').'.xlsx';
         (new Xlsx($book))->save($path);
@@ -237,7 +239,7 @@ class TindakLanjutTest extends TestCase
     public function test_filter_unit_dari_form_dengan_isian_kosong(): void
     {
         // form mengirim semua isian, termasuk yang kosong: ?st=all&unit=SEKPER&pemeriksaan=&q=
-        $this->seed(\Database\Seeders\TindakLanjutSpi2026Seeder::class);
+        $this->seed(TindakLanjutSpi2026Seeder::class);
         $this->actingAs($this->user('spi'));
         $jumlah = Rekomendasi::where('unit_code', 'SEKPER')->count();
         $this->assertGreaterThan(0, $jumlah);
@@ -253,7 +255,8 @@ class TindakLanjutTest extends TestCase
             ->assertViewHas('list', fn ($l) => $l->isNotEmpty() && $l->every(fn ($r) => $r->pemeriksaan === 'Evaluasi Manajemen Risiko'));
 
         // halaman lain dengan pencarian kosong tetap menampilkan semua
-        $this->get('/penugasan?kat=all&tw=all&jenis=all&unit=SDM&q=')->assertViewHas('list', fn ($l) => $l->isNotEmpty() && $l->every(fn ($p) => $p->unit_code === 'SDM'));
+        $this->get('/penugasan?kat=all&tw=all&jenis=all&unit=SDM&q=')->assertRedirect();
+        $this->get('/rkat-pkat?tahun=2026&kat=all&tw=all&jenis=all&unit=SDM&q=')->assertViewHas('list', fn ($l) => $l->isNotEmpty() && $l->every(fn ($p) => $p->unit_code === 'SDM'));
     }
 
     public function test_kolom_realisasi_bukti_waktu_tampil_sebelum_verifikasi(): void

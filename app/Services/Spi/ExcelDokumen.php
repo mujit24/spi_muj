@@ -2,8 +2,12 @@
 
 namespace App\Services\Spi;
 
+use App\Models\Spi\Rkat;
+use App\Models\Spi\RkatBaris;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -56,7 +60,7 @@ class ExcelDokumen
 
     private function buku(string $font, int $size): Spreadsheet
     {
-        $s = new Spreadsheet();
+        $s = new Spreadsheet;
         $s->getDefaultStyle()->getFont()->setName($font)->setSize($size);
         $s->getProperties()->setCreator('Portal SPI')->setCompany('Satuan Pengawas Internal');
         $s->removeSheetByIndex(0);
@@ -92,7 +96,7 @@ class ExcelDokumen
                 } elseif ($v !== null && $v !== '') {
                     is_int($v) || is_float($v)
                         ? $ws->setCellValue($ref, $v)
-                        : $ws->setCellValueExplicit($ref, (string) $v, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+                        : $ws->setCellValueExplicit($ref, (string) $v, DataType::TYPE_STRING);
                     $txt = (string) $v;
                 } else {
                     $txt = '';
@@ -122,7 +126,7 @@ class ExcelDokumen
             $ws->mergeCells($m);
         }
         foreach ($sh['dv'] ?? [] as $d) {
-            $dv = new DataValidation();
+            $dv = new DataValidation;
             $dv->setType(DataValidation::TYPE_LIST)->setAllowBlank(true)->setShowDropDown(true)
                 ->setShowErrorMessage(false)->setFormula1('"'.str_replace('"', "'", implode(',', $d['list'])).'"');
             $ws->setDataValidation($d['ref'], $dv);
@@ -142,13 +146,13 @@ class ExcelDokumen
         if (! is_file($f)) {
             return;
         }
-        $d = new Drawing();
+        $d = new Drawing;
         $d->setPath($f)->setCoordinates($cell)->setWidth($lebarPx)->setOffsetX(4)->setOffsetY(4)->setWorksheet($ws);
     }
 
     private static function rich(array $parts): RichText
     {
-        $rt = new RichText();
+        $rt = new RichText;
         foreach ($parts as [$t, $bold]) {
             $run = $rt->createTextRun($t);
             $run->getFont()->setBold($bold)->setName('Times New Roman')->setSize(12);
@@ -283,7 +287,7 @@ class ExcelDokumen
 
     private static function richSmall(array $parts): RichText
     {
-        $rt = new RichText();
+        $rt = new RichText;
         foreach ($parts as [$t, $bold]) {
             $rt->createTextRun($t)->getFont()->setBold($bold)->setName('Times New Roman')->setSize(10);
         }
@@ -420,6 +424,150 @@ class ExcelDokumen
         $ws = $this->tulis($book, ['name' => 'PKAT '.$tahun, 'cols' => [5, 16, 10, 22, 48, 30, 7, 15, 15, 22, 26, 6, 24, 24, 14, 18],
             'rows' => $out, 'merges' => ['A1:P1', 'A2:P2'], 'freeze' => 4], 'Arial');
         $ws->setAutoFilter('A4:P'.count($out));
+        $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+
+        return $book;
+    }
+
+    /** RKAT (format sheet "PRINT FORMAT RKAT - PENUGASAN") + kolom realisasi s.d. bulan. Data: RkatRekap::buat() + cfg */
+    public function rkatRencana(array $D): Spreadsheet
+    {
+        $book = $this->buku('Arial', 10);
+        $C = fn ($v, $s = 4, $span = 1) => ['v' => $v, 's' => $s, 'span' => $span];
+        $bln = mb_substr(Fmt::BULAN[$D['bulan'] - 1], 0, 3);
+        $judul = ['NO', 'NAMA RISIKO', 'NAMA KEGIATAN', 'TUJUAN KEGIATAN', 'AUDITEE', 'PIC', 'ANGGARAN', 'DURASI (Hari Kerja)', 'WAKTU', 'SATUAN', 'JUMLAH', 'OUTPUT KEGIATAN', 'REALISASI s.d. '.$bln, 'CAPAIAN'];
+        $out = [
+            [$C('RENCANA KERJA AUDIT TAHUNAN (RKAT) TAHUN '.$D['tahun'], 1, 14)],
+            [$C('SATUAN PENGAWAS INTERNAL - '.($D['entitas'] === 'GROUP' ? 'AUDIT UNIVERSE GROUP' : mb_strtoupper($D['labelEntitas'])), 10, 14)],
+            [$C(mb_strtoupper($D['cfg']['perusahaan']), 10, 14)],
+            null,
+            array_map(fn ($h) => $C($h, 3), $judul),
+        ];
+        $merges = ['A1:N1', 'A2:N2', 'A3:N3'];
+        foreach ($D['kegiatan'] as $k) {
+            $awal = count($out) + 1;
+            foreach ($k->baris as $i => $b) {
+                $pertama = $i === 0;
+                $out[] = [
+                    $C($pertama ? $k->no : null, 5), $C($pertama ? $k->nama_risiko : null), $C($pertama ? $k->nama_kegiatan : null), $C($pertama ? $k->tujuan : null),
+                    $C($b->auditee.($b->catatan ? "\n(".$b->catatan.')' : '')), $C($b->pic, 5), $C($b->anggaran ?: $b->anggaran_ket, $b->anggaran ? 4 : 5),
+                    $C($b->durasi_hari, 5), $C($b->waktu, 5), $C($b->satuan, 5), $C($b->target, 5), $C($pertama ? $k->output : null),
+                    $C($b->realisasiSampai($D['bulan']), 5), $C($b->capaian($D['bulan']) / 100, 5),
+                ];
+            }
+            $akhir = count($out);
+            if ($akhir > $awal) {
+                foreach (['A', 'B', 'C', 'D', 'L'] as $col) {
+                    $merges[] = "$col$awal:$col$akhir";
+                }
+            }
+        }
+        $ws = $this->tulis($book, ['name' => 'RKAT '.$D['tahun'], 'cols' => [6, 18, 26, 34, 20, 11, 14, 10, 16, 16, 8, 38, 12, 10],
+            'rows' => $out, 'merges' => $merges, 'freeze' => 5], 'Arial');
+        $n = count($out);
+        $ws->getStyle("G6:G$n")->getNumberFormat()->setFormatCode('#,##0');
+        $ws->getStyle("N6:N$n")->getNumberFormat()->setFormatCode('0%');
+        $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
+
+        return $book;
+    }
+
+    /** Laporan bulanan pelaksanaan RKAT. Data: RkatLaporanController::data() */
+    public function rkatLaporan(array $D): Spreadsheet
+    {
+        $book = $this->buku('Arial', 10);
+        $C = fn ($v, $s = 4, $span = 1) => ['v' => $v, 's' => $s, 'span' => $span];
+        $bulan = $D['bulan'];
+        $bln = mb_substr(Fmt::BULAN[$bulan - 1], 0, 3);
+        $st = collect(config('spi.rkat_status'))->map(fn ($s) => $s[0]);
+        $L = 11;   // lebar tabel (kolom A..K)
+        $merges = [];
+        $out = [];
+        $teks = function (string $t, int $s = 11) use (&$out, &$merges, $C, $L) {
+            $out[] = [$C($t, $s, $L)];
+            $merges[] = 'A'.count($out).':K'.count($out);
+        };
+
+        $teks('LAPORAN BULANAN PELAKSANAAN RKAT SATUAN PENGAWAS INTERNAL '.mb_strtoupper($D['labelEntitas']), 1);
+        $teks($D['labelEntitasLengkap'].' · Tahun '.$D['tahun'].' · Posisi s.d. '.$D['periode'], 10);
+        $out[] = null;
+        $teks('I. Pendahuluan', 2);
+        $teks($D['teks']['pengantar']);
+        $out[] = null;
+
+        $teks('II. Ringkasan Capaian s.d. '.$D['periode'], 2);
+        $out[] = array_map(fn ($h) => $C($h, 3), ['Entitas', 'Rencana', 'Selesai', 'Berjalan', 'Belum / ditunda', 'Tertinggal', 'Capaian', 'Anggaran (Rp)', 'Biaya s.d. '.$bln.' (Rp)']);
+        $rows = $D['entitas'] === 'GROUP' ? $D['perEntitas'] + ['TOTAL' => $D['ringkas']] : [$D['entitas'] => $D['ringkas']];
+        foreach ($rows as $e => $x) {
+            $s = $e === 'TOTAL' ? 7 : 5;
+            $out[] = [$C($e === 'TOTAL' ? 'MUJ Group' : Rkat::labelEntitas($e), $e === 'TOTAL' ? 7 : 4), $C($x['jumlah'], $s), $C($x['selesai'], $s), $C($x['berjalan'], $s),
+                $C($x['belum'] + $x['tunda'], $s), $C($x['tertinggal'], $s), $C($x['capaian'] / 100, $s), $C($x['anggaran'] ?: '-', $s), $C($x['biaya'] ?: '-', $s)];
+        }
+        $out[] = null;
+
+        $teks('III. Realisasi Kegiatan RKAT', 2);
+        $out[] = array_map(fn ($h) => $C($h, 3), ['No', 'Kegiatan', 'Entitas / Auditee', 'Waktu', 'Target tahunan', 'Rencana s.d. '.$bln, 'Realisasi '.$bln, 'Realisasi s.d. '.$bln, 'Capaian', 'Status', 'Keterangan / link']);
+        $mulaiTabel = count($out) + 1;
+        foreach ($D['kegiatan'] as $k) {
+            $awal = count($out) + 1;
+            foreach ($k->baris as $i => $b) {
+                $isi = $b->isian($bulan);
+                $out[] = [$C($i ? null : $k->no, 5), $C($i ? null : $k->nama_kegiatan), $C(Rkat::labelEntitas($b->entitas)."\n".$b->auditee), $C($b->waktu, 5),
+                    $C(RkatBaris::angka($b->target).' '.$b->satuan, 5), $C($b->targetSampai($bulan), 5), $C($isi ? $isi->jumlah : '-', 5),
+                    $C($b->realisasiSampai($bulan), 5), $C($b->capaian($bulan) / 100, 5), $C($st[$b->statusSampai($bulan)], 5),
+                    $C(trim(($isi?->keterangan ?? '').($isi?->link ? "\n".$isi->link : '')))];
+            }
+            if (count($out) > $awal) {
+                $merges[] = 'A'.$awal.':A'.count($out);
+                $merges[] = 'B'.$awal.':B'.count($out);
+            }
+        }
+        $akhirTabel = count($out);
+        $out[] = null;
+
+        $teks('IV. Laporan Hasil Pengawasan s.d. '.$D['periode'], 2);
+        if ($D['laporanSd']->isEmpty()) {
+            $teks('Belum ada laporan hasil pengawasan yang terbit untuk kegiatan RKAT s.d. '.$D['periode'].'.');
+        } else {
+            $out[] = array_map(fn ($h) => $C($h, 3), ['No', 'Nomor laporan', 'Tanggal', 'Judul laporan', 'Kegiatan RKAT', 'Link dokumen']);
+            foreach ($D['laporanSd']->values() as $i => $l) {
+                $out[] = [$C($i + 1, 5), $C($l->nomor), $C(Fmt::tgl($l->tanggal), 5), $C($l->judul), $C(trim($l->rkat?->no.'. '.$l->rkat?->nama_kegiatan)), $C($l->urlLihat() ?: '-')];
+            }
+        }
+        $out[] = null;
+
+        $teks('V. Kegiatan Tertinggal dari Jadwal', 2);
+        if ($D['tertinggal']->isEmpty()) {
+            $teks('Tidak ada. Seluruh kegiatan telah memenuhi target kumulatif sesuai jadwal RKAT s.d. '.$D['periode'].'.');
+        }
+        foreach ($D['tertinggal']->values() as $i => $b) {
+            $teks(($i + 1).'. '.$b->rkat->nama_kegiatan.' — '.Rkat::labelEntitas($b->entitas).': realisasi '.RkatBaris::angka($b->realisasiSampai($bulan))
+                .' dari rencana '.RkatBaris::angka($b->targetSampai($bulan)).' '.$b->satuan.' s.d. '.Fmt::BULAN[$bulan - 1].'.', 9);
+        }
+        $out[] = null;
+        $teks('VI. Kendala dan Permasalahan', 2);
+        $teks($D['teks']['kendala']);
+        $out[] = null;
+        $teks('VII. Rencana Kegiatan Bulan Berikutnya', 2);
+        $teks($D['teks']['rencana']);
+        foreach ($D['bulanDepan']->values() as $i => $b) {
+            $teks(($i + 1).'. '.$b->rkat->nama_kegiatan.' — '.Rkat::labelEntitas($b->entitas).' ('.$b->waktu.')', 9);
+        }
+        $out[] = null;
+        $teks('VIII. Penutup', 2);
+        $teks('Demikian laporan bulanan pelaksanaan RKAT Satuan Pengawas Internal '.$D['labelEntitas'].' periode '.$D['periode'].' ini disampaikan.');
+        $out[] = null;
+        $ttd = count($out) + 1;
+        foreach ([($D['cfg']['kota'] ?? 'Bandung').', '.Fmt::tglPanjang(Carbon::create($D['tahun'], $bulan, 1)->endOfMonth()), $D['teks']['ttd_jabatan'], '', '', '', $D['teks']['ttd_nama'] ?: '(…………………………)'] as $j => $t) {
+            $out[] = [null, null, null, null, null, null, null, $C($t, $j === 5 ? 16 : 13, 4)];
+            $merges[] = 'H'.($ttd + $j).':K'.($ttd + $j);
+        }
+
+        $ws = $this->tulis($book, ['name' => 'Laporan '.Fmt::BULAN[$bulan - 1], 'cols' => [6, 30, 22, 16, 18, 11, 11, 11, 10, 12, 40],
+            'rows' => $out, 'merges' => $merges], 'Arial', 13, 1.15);
+        $ws->getStyle("I$mulaiTabel:I$akhirTabel")->getNumberFormat()->setFormatCode('0%');
+        $ws->getStyle('G1:G'.($mulaiTabel - 1))->getNumberFormat()->setFormatCode('0%');
+        $ws->getStyle('H1:I'.($mulaiTabel - 1))->getNumberFormat()->setFormatCode('#,##0');
         $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE);
 
         return $book;

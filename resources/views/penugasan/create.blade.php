@@ -3,7 +3,7 @@
 @section('title', 'Input Penugasan')
 
 @php
-    $breadcrumbs = [['label' => 'PKAT '.config('spi.tahun'), 'url' => route('penugasan.index')], ['label' => 'Input penugasan']];
+    $breadcrumbs = [['label' => 'RKAT · PKAT '.config('spi.tahun'), 'url' => route('rkat.pkat', ['tahun' => config('spi.tahun')])], ['label' => 'Input penugasan']];
 @endphp
 
 @section('content')
