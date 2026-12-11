@@ -26,6 +26,7 @@
 
         <button class="w-full mt-4 bg-inverse-surface text-inverse-on-surface py-3 rounded-full text-title-sm hover:bg-on-background">Masuk</button>
         <p class="text-body-sm text-center mt-4">PIC divisi / anak perusahaan belum punya akun? <a href="{{ route('daftar') }}" class="font-bold underline">Daftar di sini</a></p>
+        <p class="text-label-sm text-center mt-2"><a href="{{ route('bantuan.panduan', 'auditee') }}" class="inline-flex items-center gap-1 text-on-surface-variant underline hover:text-on-surface"><x-icon name="picture_as_pdf" class="text-[16px]" /> Panduan penggunaan untuk auditee (PDF)</a></p>
 
     </form>
 </section>

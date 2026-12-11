@@ -61,7 +61,8 @@
         </div>
 
         <button class="w-full mt-5 bg-inverse-surface text-inverse-on-surface py-3 rounded-full text-title-sm hover:bg-on-background">Kirim pendaftaran</button>
-        <p class="text-body-sm text-center mt-4">Sudah punya akun? <a href="{{ route('login') }}" class="font-bold underline">Masuk</a></p>
+        <p class="text-body-sm text-center mt-4">Sudah punya akun? <a href="{{ route('login') }}" class="font-bold underline">Masuk</a>
+            · <a href="{{ route('bantuan.panduan', 'auditee') }}" class="underline">Panduan (PDF)</a></p>
     </form>
 </section>
 @endsection

@@ -46,6 +46,7 @@ class SidebarComposer
                 ['dashboard.unit', 'Dashboard', 'grid_view', 'dashboard.unit'],
                 ['tindak-lanjut.index', 'Tindak Lanjut', 'fact_check', 'tindak-lanjut.*', $badge],
                 ['konsultasi.index', 'Ajukan Konsultasi', 'forum', 'konsultasi.*'],
+                ['bantuan.index', 'Bantuan & FAQ', 'help', 'bantuan.*'],
             ];
         }
 
@@ -64,6 +65,7 @@ class SidebarComposer
             $m[] = ['pengaturan.index', 'Pengaturan & Tim', 'admin_panel_settings', 'pengaturan.*'];
             $m[] = ['pengguna.index', 'Pengguna', 'group', 'pengguna.*', User::query()->where('status_akun', 'MENUNGGU')->count()];
         }
+        $m[] = ['bantuan.index', 'Bantuan & FAQ', 'help', 'bantuan.*'];
 
         return $m;
     }
