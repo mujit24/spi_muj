@@ -11,6 +11,8 @@
         <div class="text-title-sm">Isi tindak lanjut auditee</div>
         @if ($r->status === 'BS')
             <span class="text-label-sm text-error font-bold">SPI: Belum Sesuai — mohon dilengkapi</span>
+        @elseif ($r->status === 'APRV')
+            <span class="text-label-sm font-bold">Menunggu approval Admin unit</span>
         @endif
     </div>
 
@@ -33,6 +35,7 @@
 
     <div class="flex flex-wrap justify-end gap-2">
         <x-button type="submit" name="aksi" value="simpan" variant="secondary" icon="save">Simpan</x-button>
-        <x-button type="submit" name="aksi" value="ajukan" icon="send" data-confirm="Ajukan tindak lanjut ini untuk diverifikasi SPI? Setelah diajukan, SPI akan memeriksa realisasi & buktinya.">Simpan &amp; ajukan verifikasi</x-button>
+        @php $keAdmin = auth()->user()->peran_unit !== 'ADMIN' && \App\Models\User::adaAdminAktif($r->unit_code); @endphp
+        <x-button type="submit" name="aksi" value="ajukan" icon="send" :data-confirm="$keAdmin ? 'Ajukan tindak lanjut ini ke Admin unit untuk approval? Setelah disetujui Admin, tindak lanjut diteruskan ke SPI untuk verifikasi.' : 'Ajukan tindak lanjut ini untuk diverifikasi SPI? Setelah diajukan, SPI akan memeriksa realisasi & buktinya.'">{{ $keAdmin ? 'Simpan & ajukan ke Admin' : 'Simpan & ajukan verifikasi' }}</x-button>
     </div>
 </form>

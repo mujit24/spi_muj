@@ -36,6 +36,8 @@
                     <div class="flex items-center gap-1">
                         <span class="text-label-sm text-tertiary font-bold">{{ config('spi.role.'.auth()->user()->role) }}</span>
                         <span class="text-on-surface-variant text-[10px]">•</span>
+                        <a href="{{ route('password.edit') }}" class="text-label-sm text-on-surface-variant underline hover:text-on-surface">Password</a>
+                        <span class="text-on-surface-variant text-[10px]">•</span>
                         <form action="{{ route('logout') }}" method="POST" class="inline">
                             @csrf
                             <button class="text-label-sm text-on-surface-variant underline hover:text-on-surface">Keluar</button>

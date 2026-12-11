@@ -34,6 +34,9 @@
         @else
             @include('tindak_lanjut._detail_auditee')
         @endif
+        @if ($bisaApprove)
+            @include('tindak_lanjut._form_approval')
+        @endif
 
         {{-- Catatan & verifikasi SPI --}}
         @if ($r->catatan_spi && ! $bisaVerifikasi)
@@ -44,6 +47,8 @@
         @endif
         @if ($bisaVerifikasi)
             @include('tindak_lanjut._form_verifikasi')
+        @elseif ($spi && $r->status === 'APRV')
+            <p class="text-body-sm text-on-surface-variant mb-space-md"><x-icon name="info" class="text-[16px]" /> Menunggu approval Admin {{ $r->unit?->name }}; verifikasi SPI tersedia setelah disetujui.</p>
         @elseif ($spi && ! $r->selesai())
             <p class="text-body-sm text-on-surface-variant mb-space-md"><x-icon name="info" class="text-[16px]" /> Verifikasi tersedia setelah auditee mengisi tanggapan/realisasi.</p>
         @endif

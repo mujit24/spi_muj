@@ -22,5 +22,6 @@ Route::prefix('tindak-lanjut')->name('tindak-lanjut.')->group(function () {
     });
 
     Route::get('{rekomendasi}', [TindakLanjutController::class, 'show'])->name('show');
+    Route::post('{rekomendasi}/approval', [TindakLanjutProsesController::class, 'approval'])->middleware('spi.role:AUDITEE')->name('approval');
     Route::put('{rekomendasi}/tanggapan', [TindakLanjutProsesController::class, 'tanggapan'])->middleware('spi.role:AUDITEE')->name('tanggapan');
 });

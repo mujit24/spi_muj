@@ -13,6 +13,7 @@ use Database\Seeders\SpiSeeder;
 use Database\Seeders\TindakLanjutSpi2026Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -293,22 +294,47 @@ class TindakLanjutTest extends TestCase
         $this->actingAs($this->user('spi'));
         $this->get(route('pengguna.index'))->assertOk()->assertSee('keu');
         $this->post(route('pengguna.store'), [
-            'name' => 'PIC Sekper', 'username' => 'Sekper', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE',
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+            'name' => 'PIC Sekper', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE',
         ])->assertSessionHasErrors('unit_code');
         $this->post(route('pengguna.store'), [
-            'name' => 'PIC Sekper', 'username' => 'Sekper', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE', 'unit_code' => 'SEKPER',
-            'password' => 'rahasia123', 'password_confirmation' => 'rahasia123',
+            'name' => 'PIC Sekper', 'email' => 'Sekper@spi.local', 'role' => 'AUDITEE', 'unit_code' => 'SEKPER',
+            'password' => 'diabaikan', // SPI tidak bisa mengisi password sendiri
         ])->assertRedirect(route('pengguna.index'));
 
-        $u = User::where('username', 'sekper')->firstOrFail();
-        $this->get(route('pengguna.edit', $u))->assertOk();
-        $this->put(route('pengguna.update', $u), ['name' => 'PIC Sekretaris Perusahaan', 'username' => 'sekper', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE', 'unit_code' => 'SEKPER'])
+        $u = User::where('email', 'sekper@spi.local')->firstOrFail();
+        $this->assertTrue($u->wajib_ganti_password);
+        $this->assertTrue(Hash::check('12345', $u->password));
+        $this->get(route('pengguna.index'))->assertSee($u->password)->assertDontSee('diabaikan');   // hanya hash yang tampil
+        $this->get(route('pengguna.edit', $u))->assertOk()->assertSee($u->password);
+        $this->put(route('pengguna.update', $u), ['name' => 'PIC Sekretaris Perusahaan', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE', 'unit_code' => 'SEKPER'])
             ->assertRedirect(route('pengguna.index'));
 
+        // masuk dengan password standar → wajib membuat password baru sebelum membuka halaman lain
         $this->post('/logout');
-        $this->post('/login', ['username' => 'sekper', 'password' => 'rahasia123'])->assertRedirect(route('home'));
+        $this->post('/login', ['email' => 'sekper@spi.local', 'password' => '12345'])->assertRedirect(route('home'));
+        $this->get(route('tindak-lanjut.index'))->assertRedirect(route('password.edit'));
+        $this->get(route('password.edit'))->assertOk()->assertSee('Buat password baru')->assertDontSee('Password lama');
+        $this->put(route('password.update'), ['password' => '12345', 'password_confirmation' => '12345'])->assertSessionHasErrors('password');
+        $this->put(route('password.update'), ['password' => 'Sek#26', 'password_confirmation' => 'Sek#27'])->assertSessionHasErrors('password');
+        $this->put(route('password.update'), ['password' => 'Sek#26', 'password_confirmation' => 'Sek#26'])->assertRedirect(route('home'));
+        $this->assertFalse($u->fresh()->wajib_ganti_password);
+
+        $this->post('/logout');
+        $this->post('/login', ['email' => 'sekper@spi.local', 'password' => '12345'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'sekper@spi.local', 'password' => 'Sek#26'])->assertRedirect(route('home'));
         $this->get(route('tindak-lanjut.index'))->assertOk()->assertSee('Divisi Sekretaris Perusahaan');
         $this->get(route('pengguna.index'))->assertForbidden();
+
+        // ganti password sendiri (tidak wajib) → perlu password lama
+        $this->put(route('password.update'), ['password' => 'Baru#1', 'password_confirmation' => 'Baru#1'])->assertSessionHasErrors('password_lama');
+        $this->put(route('password.update'), ['password_lama' => 'Sek#26', 'password' => 'Baru#1', 'password_confirmation' => 'Baru#1'])->assertRedirect(route('home'));
+
+        // SPI reset ke password standar → wajib ganti lagi
+        $this->post('/logout');
+        $this->actingAs($this->user('spi'));
+        $this->put(route('pengguna.update', $u), ['name' => 'PIC Sekretaris Perusahaan', 'email' => 'sekper@spi.local', 'role' => 'AUDITEE', 'unit_code' => 'SEKPER', 'reset_password' => '1'])
+            ->assertRedirect(route('pengguna.index'));
+        $this->assertTrue($u->fresh()->wajib_ganti_password);
+        $this->assertTrue(Hash::check('12345', $u->fresh()->password));
     }
 }

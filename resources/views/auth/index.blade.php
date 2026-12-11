@@ -18,10 +18,14 @@
         <h1 class="text-headline-md mb-1">Masuk ke portal</h1>
         <p class="text-body-sm text-on-surface-variant mb-5">PKAT {{ config('spi.tahun') }} · Monitoring Tindak Lanjut · Divisi &amp; Anak Perusahaan</p>
 
-        <x-field label="Username" name="username" class="mb-3" required autofocus />
+        @if (session('success'))
+            <div class="mb-4 p-3 rounded-2xl bg-tertiary-container/30 text-body-sm flex gap-2"><x-icon name="check_circle" class="text-[18px] text-tertiary" /><span>{{ session('success') }}</span></div>
+        @endif
+        <x-field label="Email" name="email" type="email" class="mb-3" required autofocus autocomplete="username" placeholder="nama@perusahaan.co.id" />
         <x-field label="Password" name="password" type="password" :value="''" required />
 
         <button class="w-full mt-4 bg-inverse-surface text-inverse-on-surface py-3 rounded-full text-title-sm hover:bg-on-background">Masuk</button>
+        <p class="text-body-sm text-center mt-4">PIC divisi / anak perusahaan belum punya akun? <a href="{{ route('daftar') }}" class="font-bold underline">Daftar di sini</a></p>
 
     </form>
 </section>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Spi\Rekomendasi;
+use App\Models\User;
 use App\Services\Spi\WaktuTarget;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,8 +12,10 @@ use Illuminate\Validation\Rule;
 
 /**
  * Alur tindak lanjut:
- *   Auditee mengisi Tanggapan, Rencana Aksi, Waktu Pelaksanaan, Realisasi, Bukti/Link, Waktu Realisasi
- *     → "Simpan" (draf) atau "Simpan & ajukan verifikasi" (status Menunggu Verifikasi)
+ *   Auditee (User) mengisi Tanggapan, Rencana Aksi, Waktu Pelaksanaan, Realisasi, Bukti/Link, Waktu Realisasi
+ *     → "Simpan" (draf) atau "Simpan & ajukan" → Menunggu Approval Admin (bila unit punya Admin aktif)
+ *   Admin unit menyetujui → Menunggu Verifikasi SPI, atau mengembalikan ke User dengan catatan
+ *     (Admin yang mengajukan sendiri / unit tanpa Admin → langsung Menunggu Verifikasi SPI)
  *   SPI mengisi Catatan SPI + Verifikasi SPI (Sesuai / Belum Sesuai / TPTD)
  */
 class TindakLanjutProsesController extends Controller
@@ -38,14 +41,15 @@ class TindakLanjutProsesController extends Controller
             'waktu_realisasi.before_or_equal' => 'Waktu Realisasi tidak boleh melewati hari ini.',
         ]);
 
-        DB::transaction(function () use ($rekomendasi, $data, $user, $ajukan) {
+        $keAdmin = $ajukan && $user->peran_unit !== 'ADMIN' && User::adaAdminAktif($rekomendasi->unit_code);
+        DB::transaction(function () use ($rekomendasi, $data, $user, $ajukan, $keAdmin) {
             $sebelum = $rekomendasi->only(array_keys($data));
             $rekomendasi->fill($data + ['diperbarui_auditee_at' => now()]);
             if ($rekomendasi->isDirty('waktu_pelaksanaan') || ! $rekomendasi->jatuh_tempo) {
                 $rekomendasi->jatuh_tempo = WaktuTarget::baca($data['waktu_pelaksanaan'], now()) ?? $rekomendasi->jatuh_tempo;
             }
             if ($ajukan) {
-                $rekomendasi->status = 'VERIF';
+                $rekomendasi->status = $keAdmin ? 'APRV' : 'VERIF';
             }
             $berubah = $rekomendasi->isDirty();
             $rekomendasi->save();
@@ -53,7 +57,7 @@ class TindakLanjutProsesController extends Controller
             if ($ajukan || $berubah) {
                 $rekomendasi->histori()->create([
                     'tanggal' => today(), 'oleh' => $user->name, 'user_id' => $user->id,
-                    'aksi' => $ajukan ? 'Tindak lanjut diajukan untuk verifikasi' : 'Tanggapan/realisasi diperbarui',
+                    'aksi' => $ajukan ? ($keAdmin ? 'Tindak lanjut diajukan ke Admin unit untuk approval' : 'Tindak lanjut diajukan untuk verifikasi SPI') : 'Tanggapan/realisasi diperbarui',
                     'catatan' => $ajukan ? $data['realisasi'] : (filled($data['realisasi'] ?? null) && ($sebelum['realisasi'] ?? null) !== $data['realisasi'] ? $data['realisasi'] : null),
                     'bukti' => $data['bukti_link'] ?? null,
                 ]);
@@ -61,8 +65,36 @@ class TindakLanjutProsesController extends Controller
         });
 
         return $ajukan
-            ? redirect()->route('tindak-lanjut.index')->with('success', 'Tindak lanjut '.$rekomendasi->kode.' terkirim ke SPI untuk verifikasi.')
+            ? redirect()->route('tindak-lanjut.index')->with('success', 'Tindak lanjut '.$rekomendasi->kode.($keAdmin ? ' terkirim ke Admin unit untuk approval.' : ' terkirim ke SPI untuk verifikasi.'))
             : back()->with('success', 'Tanggapan '.$rekomendasi->kode.' tersimpan. Klik "Simpan & ajukan verifikasi" bila realisasi sudah selesai.');
+    }
+
+    /** Admin unit: setujui → diteruskan ke SPI (Menunggu Verifikasi); kembalikan → User melengkapi lagi. */
+    public function approval(Request $request, Rekomendasi $rekomendasi): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->adminUnit() && $user->unit_code === $rekomendasi->unit_code, 403);
+        abort_unless($rekomendasi->status === 'APRV', 422, 'Tindak lanjut ini tidak sedang menunggu approval.');
+
+        $data = $request->validate([
+            'aksi' => ['required', Rule::in(['setujui', 'kembalikan'])],
+            'catatan_admin' => ['nullable', 'required_if:aksi,kembalikan', 'string', 'max:3000'],
+        ], ['catatan_admin.required_if' => 'Tulis catatan untuk User: apa yang perlu dilengkapi.']);
+
+        $setuju = $data['aksi'] === 'setujui';
+        DB::transaction(function () use ($rekomendasi, $data, $user, $setuju) {
+            // dikembalikan: kembali ke "Belum Sesuai" bila sebelumnya sudah pernah dinilai SPI, selainnya "Belum Ditindaklanjuti"
+            $rekomendasi->update(['status' => $setuju ? 'VERIF' : ($rekomendasi->catatan_spi ? 'BS' : 'BTL')]);
+            $rekomendasi->histori()->create([
+                'tanggal' => today(), 'oleh' => $user->name.' (Admin '.$rekomendasi->unit?->name.')', 'user_id' => $user->id,
+                'aksi' => $setuju ? 'Disetujui Admin unit, diteruskan ke SPI untuk verifikasi' : 'Dikembalikan Admin unit ke User untuk dilengkapi',
+                'catatan' => $data['catatan_admin'] ?? null,
+            ]);
+        });
+
+        return redirect()->route('tindak-lanjut.show', $rekomendasi)->with('success', $setuju
+            ? 'Tindak lanjut '.$rekomendasi->kode.' disetujui dan diteruskan ke SPI untuk verifikasi.'
+            : 'Tindak lanjut '.$rekomendasi->kode.' dikembalikan ke User untuk dilengkapi.');
     }
 
     public function verifikasi(Request $request, Rekomendasi $rekomendasi): RedirectResponse

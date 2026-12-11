@@ -63,9 +63,12 @@ class TindakLanjutController extends Controller
 
         return view('tindak_lanjut.show', [
             'r' => $rekomendasi,
+            // Admin unit: tindak lanjut yang menunggu approval-nya
+            'bisaApprove' => $bisaApprove = $user->adminUnit() && $rekomendasi->unit_code === $user->unit_code && $rekomendasi->status === 'APRV',
             // auditee unit ybs boleh mengisi selama belum dinyatakan Sesuai/TPTD
-            'bisaIsi' => $user->role === 'AUDITEE' && $rekomendasi->unit_code === $user->unit_code && ! $rekomendasi->selesai(),
-            'bisaVerifikasi' => $user->role === 'SPI' && ! $rekomendasi->selesai() && $rekomendasi->sudahDitanggapi(),
+            'bisaIsi' => ! $bisaApprove && $user->role === 'AUDITEE' && $rekomendasi->unit_code === $user->unit_code && ! $rekomendasi->selesai(),
+            // SPI memverifikasi setelah disetujui Admin unit (status bukan lagi Menunggu Approval)
+            'bisaVerifikasi' => $user->role === 'SPI' && ! $rekomendasi->selesai() && $rekomendasi->status !== 'APRV' && $rekomendasi->sudahDitanggapi(),
         ]);
     }
 

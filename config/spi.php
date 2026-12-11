@@ -9,6 +9,9 @@
 return [
     'tahun' => (int) env('SPI_TAHUN', 2026),
 
+    // password standar yang dapat diberikan SPI (akun baru / reset). Masuk dengan password ini → wajib membuat password baru.
+    'password_standar' => (string) env('SPI_PASSWORD_STANDAR', '12345'),
+
     // kode => label singkat (dipakai validasi & laporan)
     'kategori' => [
         'AO' => 'Audit Operasional & Kinerja',
@@ -47,6 +50,7 @@ return [
     // Status tindak lanjut rekomendasi
     'status_tl' => [
         'S' => ['l' => 'Sesuai', 'c' => 'bg-tertiary-container/30 text-tertiary', 'd' => 'bg-tertiary', 'hex' => '#006c49'],
+        'APRV' => ['l' => 'Menunggu Approval Admin', 'c' => 'bg-primary-fixed/60 text-on-surface', 'd' => 'bg-primary-fixed-dim', 'hex' => '#c9a227'],
         'VERIF' => ['l' => 'Menunggu Verifikasi', 'c' => 'bg-surface-container-high text-on-surface', 'd' => 'bg-on-surface-variant', 'hex' => '#4e4635'],
         'BS' => ['l' => 'Belum Sesuai', 'c' => 'bg-primary-container/40 text-on-primary-fixed', 'd' => 'bg-primary', 'hex' => '#e0a800'],
         'BTL' => ['l' => 'Belum Ditindaklanjuti', 'c' => 'bg-error-container text-error', 'd' => 'bg-error', 'hex' => '#ba1a1a'],

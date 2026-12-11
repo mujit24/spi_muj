@@ -4,6 +4,7 @@ namespace App\View\Composers;
 
 use App\Models\Spi\Rekomendasi;
 use App\Models\Spi\Tugas;
+use App\Models\User;
 use Illuminate\View\View;
 
 /**
@@ -24,7 +25,7 @@ class SidebarComposer
         if (! $attr->has('spi.nav')) {
             $pengingat = $user->role === 'AUDITEE' ? collect() : Tugas::pengingat();
             $attr->set('spi.nav', [
-                'menu' => $this->menu($user->role, $pengingat->count()),
+                'menu' => $this->menu($user, $pengingat->count()),
                 'gauge' => $this->gauge($user),
                 'pengingatTugas' => $pengingat,
             ]);
@@ -34,11 +35,16 @@ class SidebarComposer
     }
 
     /** [route, label, icon, pola route aktif, angka badge] */
-    private function menu(string $role, int $pengingat = 0): array
+    private function menu($user, int $pengingat = 0): array
     {
+        $role = $user->role;
         if ($role === 'AUDITEE') {
+            // Admin unit: badge = tindak lanjut menunggu approval-nya; User: yang perlu diisi/dilengkapi
+            $badge = Rekomendasi::query()->terlihatOleh($user)->whereIn('status', $user->peran_unit === 'ADMIN' ? ['APRV'] : ['BTL', 'BS'])->count();
+
             return [
-                ['tindak-lanjut.index', 'Tindak Lanjut Saya', 'fact_check', 'tindak-lanjut.*'],
+                ['dashboard.unit', 'Dashboard', 'grid_view', 'dashboard.unit'],
+                ['tindak-lanjut.index', 'Tindak Lanjut', 'fact_check', 'tindak-lanjut.*', $badge],
                 ['konsultasi.index', 'Ajukan Konsultasi', 'forum', 'konsultasi.*'],
             ];
         }
@@ -56,7 +62,7 @@ class SidebarComposer
         if ($role === 'SPI') {
             array_splice($m, 3, 0, [['penugasan.create', 'Input Penugasan', 'add_task', 'penugasan.create|penugasan.edit']]);
             $m[] = ['pengaturan.index', 'Pengaturan & Tim', 'admin_panel_settings', 'pengaturan.*'];
-            $m[] = ['pengguna.index', 'Pengguna', 'group', 'pengguna.*'];
+            $m[] = ['pengguna.index', 'Pengguna', 'group', 'pengguna.*', User::query()->where('status_akun', 'MENUNGGU')->count()];
         }
 
         return $m;

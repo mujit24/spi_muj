@@ -7,8 +7,8 @@ use App\Models\Spi\TimAuditor;
 use App\Models\Spi\Unit;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Master data Portal SPI: unit, tim SPI, pengaturan, akun awal.
@@ -50,7 +50,7 @@ class MasterDataSeeder extends Seeder
             ];
             foreach ($akun as [$u, $nama, $role, $unit]) {
                 $user = User::firstOrNew(['username' => $u]);
-                $user->fill(['name' => $nama, 'email' => $u.'@spi.local', 'role' => $role, 'unit_code' => $unit]);
+                $user->fill(['name' => $nama, 'email' => $u.'@spi.local', 'role' => $role, 'unit_code' => $unit, 'peran_unit' => $role === 'AUDITEE' ? 'USER' : null]);
                 if (! $user->exists) {
                     $pass = env('SPI_SEED_PASSWORD') ?: Str::password(14, symbols: false);
                     $user->password = $pass;   // di-hash otomatis (cast 'hashed')

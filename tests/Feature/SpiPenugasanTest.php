@@ -50,13 +50,14 @@ class SpiPenugasanTest extends TestCase
         $this->get('/')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Masuk ke portal');
 
-        $this->post('/login', ['username' => 'spi', 'password' => 'salah'])->assertSessionHasErrors('username');
-        $this->post('/login', ['username' => 'spi', 'password' => 'rahasia-uji'])->assertRedirect(route('home'));
+        $this->post('/login', ['email' => 'spi', 'password' => 'rahasia-uji'])->assertSessionHasErrors('email');   // username tidak lagi dipakai
+        $this->post('/login', ['email' => 'spi@spi.local', 'password' => 'salah'])->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => 'SPI@spi.local', 'password' => 'rahasia-uji'])->assertRedirect(route('home'));
         $this->get('/')->assertRedirect(route('dashboard'));
         $this->post('/logout')->assertRedirect('/login');
 
-        $this->post('/login', ['username' => 'keu', 'password' => 'rahasia-uji']);
-        $this->get('/')->assertRedirect(route('tindak-lanjut.index'));
+        $this->post('/login', ['email' => 'keu@spi.local', 'password' => 'rahasia-uji']);
+        $this->get('/')->assertRedirect(route('dashboard.unit'));
     }
 
     public function test_semua_halaman_spi_tampil(): void
